@@ -6,6 +6,24 @@ Click **Pin recipe** in the book or beside the Craft tab to track ingredients on
 
 Press **Escape**, click **Close**, or click outside the book to return to the inventory.
 
+## Screenshots
+
+**Open the book.** Click the book icon in the inventory.
+
+![CraftingBook icon beside the other inventory tabs](https://raw.githubusercontent.com/romaindurand/CraftingBook/main/docs/screenshots/crafting-book-icon.png)
+
+**Browse recipes.** Select a station and a recipe to see its requirements and ingredients.
+
+![Black Soup selected in the CraftingBook, with station level, food stats, and ingredient counts](https://raw.githubusercontent.com/romaindurand/CraftingBook/main/docs/screenshots/recipe-details.png)
+
+**Pin from a station.** The pin button is also available in the crafting menu.
+
+![Pin recipe button above the Bone Tower Shield recipe at a workbench](https://raw.githubusercontent.com/romaindurand/CraftingBook/main/docs/screenshots/pin-at-workbench.png)
+
+**Track ingredients.** The HUD shows what you have and what you still need.
+
+![Pinned Black Soup recipe with counts for bloodbag, honey, and turnip on the HUD](https://raw.githubusercontent.com/romaindurand/CraftingBook/main/docs/screenshots/pinned-recipe-hud.png)
+
 ## Installation
 
 Install BepInExPack Valheim in your profile. In the mod manager, choose **Settings → Import local mod** and select the CraftingBook ZIP. For a manual install, copy `CraftingBook.dll` to `BepInEx/plugins/CraftingBook/`. Restart Valheim after installation.

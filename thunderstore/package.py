@@ -52,8 +52,17 @@ with icon.open("rb") as image:
         sys.exit("icon.png must be a 256 x 256 PNG.")
 
 readme = Path("README.md")
-if not readme.read_text(encoding="utf-8").strip():
+readme_text = readme.read_text(encoding="utf-8")
+if not readme_text.strip():
     sys.exit("README.md must contain text.")
+
+raw_repository = "https://raw.githubusercontent.com/romaindurand/CraftingBook/main/"
+screenshot_link = rf"!\[[^\]]*\]\({re.escape(raw_repository)}(docs/screenshots/[\w.-]+\.png)\)"
+screenshots = sorted(set(re.findall(screenshot_link, readme_text)))
+for screenshot in screenshots:
+    if not Path(screenshot).is_file():
+        sys.exit(f"README screenshot is missing: {screenshot}")
+
 changelog = Path("CHANGELOG.md")
 if changelog.is_file():
     changelog.read_text(encoding="utf-8")
@@ -71,6 +80,8 @@ with TemporaryDirectory(dir=dist) as temporary:
         archive.write(readme, "README.md")
         archive.write(icon, "icon.png")
         archive.write(dll, f"plugins/{dll.name}")
+        for screenshot in screenshots:
+            archive.write(screenshot)
         if changelog.is_file():
             archive.write(changelog, "CHANGELOG.md")
     with ZipFile(package) as archive:
