@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Version>1.1.1</Version>
+    <ValheimManagedDir>$(VALHEIM_DIR)/valheim_Data/Managed</ValheimManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <EmbeddedResource Include="assets/book.png" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx;0Harmony">
+      <HintPath>$(BEPINEX_DIR)/core/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="netstandard;assembly_valheim;assembly_guiutils;assembly_utils;UnityEngine;UnityEngine.CoreModule;UnityEngine.InputLegacyModule;UnityEngine.ImageConversionModule;UnityEngine.UIModule;UnityEngine.UI;Unity.TextMeshPro">
+      <HintPath>$(ValheimManagedDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
