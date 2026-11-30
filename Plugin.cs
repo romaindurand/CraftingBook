@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx;
@@ -10,7 +11,7 @@ namespace CraftingBook
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "fr.romaindurand.craftingbook";
-        private const string Version = "1.1.2";
+        private const string Version = "1.2.1";
 
         private static readonly FieldInfo SelectedRecipeField = AccessTools.Field(typeof(InventoryGui), "m_selectedRecipe");
         private static readonly PropertyInfo SelectedRecipeProperty = SelectedRecipeField == null
@@ -25,6 +26,18 @@ namespace CraftingBook
         private readonly List<BookRecipe> pinned = new List<BookRecipe>();
         private BookView view;
         private bool triedAttach;
+        private Func<InventoryGui, RectTransform, (Action<bool> SetVisible, Func<bool> HandleBack, Action Dispose)> createCompendiumTab;
+
+        // Optional integration with MonsterCompendium through types shared by both plugins.
+        public bool RegisterMonsterCompendium(
+            Func<InventoryGui, RectTransform, (Action<bool> SetVisible, Func<bool> HandleBack, Action Dispose)> create)
+        {
+            if (triedAttach || createCompendiumTab != null || create == null)
+                return false;
+
+            createCompendiumTab = create;
+            return true;
+        }
 
         private void Awake()
         {
@@ -73,9 +86,15 @@ namespace CraftingBook
                 triedAttach = true;
                 view = BookView.Create(gui, ToggleBook, TogglePin);
                 if (view == null)
+                {
+                    // A missing host panel lets the bestiary fall back to its own inventory button.
+                    createCompendiumTab?.Invoke(gui, null);
                     Logger.LogWarning("CraftingBook could not find the inventory toolbar or Skills panel templates.");
+                }
                 else
                 {
+                    if (createCompendiumTab != null)
+                        view.AttachCompendium(gui, createCompendiumTab);
                     view.SetPins(pinned);
                     RefreshCraftingPin();
                 }
@@ -88,7 +107,7 @@ namespace CraftingBook
                 if (blocked || !inventoryVisible)
                     view.Close();
 
-                bool showPins = !blocked && !Hud.IsUserHidden() && (!inventoryVisible || view.IsOpen);
+                bool showPins = !blocked && !Hud.IsUserHidden() && (!inventoryVisible || view.IsCraftingPageOpen);
                 view.UpdatePins(showPins, showPins ? player.GetInventory() : null);
             }
         }
@@ -125,6 +144,7 @@ namespace CraftingBook
         {
             harmony?.UnpatchSelf();
             view?.Dispose();
+            createCompendiumTab?.Invoke(inventoryGui, null);
             instance = null;
         }
 
@@ -166,7 +186,7 @@ namespace CraftingBook
                     return true;
 
                 ZInput.ResetButtonStatus("JoyButtonB");
-                instance.view.Close();
+                instance.view.Back();
                 return false;
             }
         }

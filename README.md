@@ -2,6 +2,8 @@
 
 Open your inventory and click the open book beside the other character icons. The book lists stations on the left, their learned recipes in the middle, and the selected recipe on the right. You can browse away from a station. The book also includes known cooking rack and oven conversions for ingredients you have discovered.
 
+With MonsterCompendium 1.1.0 or later installed, the book opens a shared panel with a Crafting Book tab and a Monster Compendium tab.
+
 Click **Pin recipe** in the book or beside the Craft tab to track ingredients on the right side of the HUD. The button is available when crafting by hand or at a station. Each ingredient shows the amount you carry and the amount needed for one craft. The pins stay visible when you close the inventory and last for the current world session. Select the recipe in either place and click **Unpin recipe** to remove it. For a long list of pins, open the book and scroll over the cards. The cards hide while you use other inventory panels so they leave room for those controls.
 
 Press **Escape**, click **Close**, or click outside the book to return to the inventory.
@@ -35,3 +37,4 @@ Set `VALHEIM_DIR` to the game folder and `BEPINEX_DIR` to the profile's BepInEx 
 - `make build` compiles the Release DLL.
 - `make` compiles the plugin and copies it to the configured profile.
 - `make package` builds the plugin, runs the tests, and packages the Thunderstore ZIP in `dist/`.
+- Run `make publish` with `tcli` installed and your Thunderstore service account token set as `TCLI_AUTH_TOKEN`. The command builds, verifies, and uploads the ZIP using the destinations in `thunderstore.toml`. [Thunderstore CLI authentication](https://github.com/thunderstore-io/thunderstore-cli/wiki#authentication)

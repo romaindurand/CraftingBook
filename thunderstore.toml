@@ -1,0 +1,10 @@
+[package]
+namespace = "romaindurand"
+name = "CraftingBook"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["valheim"]
+
+[publish.categories]
+valheim = ["mods", "misc", "tools", "crafting", "client-side", "utility", "building"]

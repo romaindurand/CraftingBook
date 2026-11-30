@@ -6,7 +6,7 @@ DLL := bin/Release/net48/$(MOD_NAME).dll
 DESTINATION_DIR := $(BEPINEX_DIR)/plugins/$(MOD_NAME)
 
 .DEFAULT_GOAL := deploy
-.PHONY: build deploy test package check-env
+.PHONY: build deploy test package publish check-env
 
 build: check-env
 	dotnet build "$(PROJECT)" -c Release
@@ -24,6 +24,10 @@ endif
 
 package: build test
 	python3 thunderstore/package.py "$(DLL)" "$(PLUGIN_SOURCE)"
+
+publish: package
+	@version=$$(python3 -c 'import json; print(json.load(open("thunderstore/manifest.json"))["version_number"])') && \
+		tcli publish --config-path thunderstore.toml --file "dist/$(MOD_NAME)-$$version.zip"
 
 check-env:
 	@test -f "$(VALHEIM_DIR)/valheim_Data/Managed/assembly_valheim.dll" || (echo "Set VALHEIM_DIR to the Valheim game folder."; exit 2)

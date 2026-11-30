@@ -38,6 +38,12 @@ namespace CraftingBook
         private readonly Canvas canvas;
         private readonly GraphicRaycaster raycaster;
         private readonly RectTransform modal;
+        private readonly RectTransform panel;
+        private readonly RectTransform craftingPage;
+        private readonly Image panelBackground;
+        private readonly TMP_Text bookTitle;
+        private readonly RectTransform closeButton;
+        private readonly UITooltip bookTooltip;
         private readonly BookScroll stations;
         private readonly BookScroll recipes;
         private readonly BookScroll details;
@@ -56,8 +62,13 @@ namespace CraftingBook
         private Image selectedStationRow;
         private Image selectedRecipeRow;
         private float nextCountUpdate;
+        private (Action<bool> SetVisible, Func<bool> HandleBack, Action Dispose) compendium;
+        private (Button Button, Graphic Outline, TMP_Text Label) craftingTab;
+        private (Button Button, Graphic Outline, TMP_Text Label) compendiumTab;
+        private bool compendiumSelected;
 
         public bool IsOpen => modal.gameObject.activeSelf;
+        public bool IsCraftingPageOpen => IsOpen && !compendiumSelected;
 
         public static BookView Create(InventoryGui gui, Action toggleBook, Action<BookRecipe> togglePin)
         {
@@ -117,9 +128,9 @@ namespace CraftingBook
             var nativeTooltip = toolbar[1].GetComponent<UITooltip>();
             if (nativeTooltip && nativeTooltip.m_tooltipPrefab)
             {
-                var tooltip = bookButton.gameObject.AddComponent<UITooltip>();
-                tooltip.m_tooltipPrefab = nativeTooltip.m_tooltipPrefab;
-                tooltip.m_text = Text.Label("Crafting book", "Livre de recettes");
+                bookTooltip = bookButton.gameObject.AddComponent<UITooltip>();
+                bookTooltip.m_tooltipPrefab = nativeTooltip.m_tooltipPrefab;
+                bookTooltip.m_text = Text.Label("Crafting book", "Livre de recettes");
             }
 
             var canvasObject = new GameObject("CraftingBook Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -143,22 +154,26 @@ namespace CraftingBook
             modalGroup.m_groupPriority = groupPriority;
             var shade = BookUi.Rect("Backdrop", modal);
             BookUi.Fill(shade);
-            BookUi.Button(shade, BookUi.Image(shade, new Color(0.035f, 0.022f, 0.012f, 0.74f)), Close);
+            BookUi.Button(shade, BookUi.Image(shade, new Color(0.035f, 0.022f, 0.012f, 0.74f)), Back);
 
-            var panel = BookUi.Rect("Book frame", modal);
+            panel = BookUi.Rect("Book frame", modal);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
             panel.sizeDelta = new Vector2(1120, 704);
-            BookUi.Image(panel, frameStyle.color, frameStyle, raycast: true);
-            BookUi.Label(BookUi.Place("Title", panel, 218, 13, 684, 49), titleStyle,
-                Text.Label("Crafting book", "Livre de recettes"), 32, TextAlignmentOptions.Center).color = Gold;
-            var close = BookUi.Place("Close", panel, 957, 16, 140, 40);
-            BookUi.Button(close, BookUi.Image(close, buttonStyle.color, buttonStyle), Close);
-            BookUi.Label(ChildLabel(close, "Close label"), bodyStyle, Text.Label("Close", "Fermer"), 20, TextAlignmentOptions.Center);
+            panelBackground = BookUi.Image(panel, frameStyle.color, frameStyle, raycast: true);
+            bookTitle = BookUi.Label(BookUi.Place("Title", panel, 218, 13, 684, 49), titleStyle,
+                Text.Label("Crafting book", "Livre de recettes"), 32, TextAlignmentOptions.Center);
+            bookTitle.color = Gold;
+            closeButton = BookUi.Place("Close", panel, 957, 16, 140, 40);
+            BookUi.Button(closeButton, BookUi.Image(closeButton, buttonStyle.color, buttonStyle), Close);
+            BookUi.Label(ChildLabel(closeButton, "Close label"), bodyStyle,
+                Text.Label("Close", "Fermer"), 20, TextAlignmentOptions.Center);
 
-            stations = Column(panel, Text.Label("Stations", "Stations"), 22, 206, 581);
-            recipes = Column(panel, Text.Label("Recipes", "Recettes"), 240, 305, 581);
-            details = Column(panel, Text.Label("Details", "Détails"), 557, 541, 531);
-            pinButton = BookUi.Place("Pin recipe", panel, 854, 630, 244, 41);
+            craftingPage = BookUi.Rect("Crafting book page", panel);
+            BookUi.Fill(craftingPage);
+            stations = Column(craftingPage, Text.Label("Stations", "Stations"), 22, 206, 581);
+            recipes = Column(craftingPage, Text.Label("Recipes", "Recettes"), 240, 305, 581);
+            details = Column(craftingPage, Text.Label("Details", "Détails"), 557, 541, 531);
+            pinButton = BookUi.Place("Pin recipe", craftingPage, 854, 630, 244, 41);
             BookUi.Button(pinButton, BookUi.Image(pinButton, buttonStyle.color, buttonStyle), () => togglePin(selectedRecipe));
             pinLabel = BookUi.Label(ChildLabel(pinButton, "Pin label"), bodyStyle, "", 20, TextAlignmentOptions.Center);
 
@@ -207,10 +222,111 @@ namespace CraftingBook
             RefreshCounts(inventory);
         }
 
+        public void AttachCompendium(InventoryGui gui,
+            Func<InventoryGui, RectTransform, (Action<bool> SetVisible, Func<bool> HandleBack, Action Dispose)> create)
+        {
+            var page = BookUi.Rect("Monster compendium tab", panel);
+            BookUi.Fill(page);
+            compendium = create(gui, page);
+            if (compendium.SetVisible == null)
+            {
+                Object.Destroy(page.gameObject);
+                return;
+            }
+
+            bookTitle.gameObject.SetActive(false);
+            if (bookTooltip)
+                bookTooltip.m_text = "Crafting Book & Monster Compendium";
+
+            UseCraftingFrame(gui);
+            var template = gui.m_tabCraft;
+            craftingTab = AddTab(template, Text.Label("Crafting Book", "Livre de recettes"), 28, 177,
+                () => SelectTab(false));
+            compendiumTab = AddTab(template, Text.Label("Monster Compendium", "Bestiaire"), 213, 222,
+                () => SelectTab(true));
+
+            var rule = template ? template.transform.parent.Find("TabBorder")?.GetComponent<Image>() : null;
+            BookUi.Image(BookUi.Place("Tab border", panel, 22, 56, 1076, 2), rule ? rule.color : Gold, rule);
+            closeButton.SetAsLastSibling();
+            StyleTab(craftingTab, true);
+            StyleTab(compendiumTab, false);
+        }
+
+        private void UseCraftingFrame(InventoryGui gui)
+        {
+            var source = gui.m_crafting.Find("Bkg")?.GetComponent<Image>();
+            if (!source)
+                return;
+
+            panelBackground.sprite = source.sprite;
+            panelBackground.type = source.type;
+            panelBackground.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
+            panelBackground.color = source.color;
+        }
+
+        private (Button Button, Graphic Outline, TMP_Text Label) AddTab(Button template, string name, float x,
+            float width, Action select)
+        {
+            var rect = BookUi.Place(name, panel, x, 25, width, 32);
+            var source = template ? template.image : null;
+            var background = BookUi.Image(rect, source ? source.color : buttonStyle.color, source ? source : buttonStyle);
+            var button = BookUi.Button(rect, background, select);
+            if (source)
+            {
+                button.transition = template.transition;
+                button.spriteState = template.spriteState;
+                button.colors = template.colors;
+            }
+
+            var textStyle = template ? template.transform.Find("Text")?.GetComponent<TMP_Text>() : null;
+            var label = BookUi.Label(ChildLabel(rect, "Label"), textStyle ? textStyle : bodyStyle,
+                name.ToUpperInvariant(), 19, TextAlignmentOptions.Center);
+            var outlineSource = template ? template.transform.Find("Selected")?.GetComponent<Image>() : null;
+            var outline = ChildLabel(rect, "Selected");
+            Graphic indicator = outlineSource
+                ? BookUi.Image(outline, outlineSource.color, outlineSource)
+                : BookUi.Image(BookUi.Place("Selected underline", outline, 0, 30, width, 2), Gold);
+            return (button, indicator, label);
+        }
+
+        private void StyleTab((Button Button, Graphic Outline, TMP_Text Label) tab, bool active)
+        {
+            tab.Button.interactable = !active;
+            tab.Outline.enabled = active;
+            tab.Label.color = active ? Gold : bodyStyle.color;
+        }
+
+        private void SelectTab(bool showCompendium)
+        {
+            if (compendiumSelected == showCompendium)
+                return;
+
+            if (compendiumSelected)
+                compendium.SetVisible(false);
+
+            compendiumSelected = showCompendium;
+            craftingPage.gameObject.SetActive(!showCompendium);
+
+            if (showCompendium)
+                compendium.SetVisible(true);
+
+            StyleTab(craftingTab, !showCompendium);
+            StyleTab(compendiumTab, showCompendium);
+        }
+
+        public void Back()
+        {
+            if (!compendiumSelected || compendium.HandleBack?.Invoke() != true)
+                Close();
+        }
+
         public void Close()
         {
-            if (IsOpen)
-                modal.gameObject.SetActive(false);
+            if (!IsOpen)
+                return;
+
+            SelectTab(false);
+            modal.gameObject.SetActive(false);
         }
 
         public void SetCraftingRecipe(Recipe recipe)
@@ -278,6 +394,8 @@ namespace CraftingBook
 
         public void Dispose()
         {
+            Close();
+            compendium.Dispose?.Invoke();
             for (int index = 0; index < toolbar.Length; index++)
             {
                 if (toolbar[index])
