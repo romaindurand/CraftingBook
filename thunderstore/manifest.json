@@ -1,6 +1,6 @@
 {
   "name": "CraftingBook",
-  "version_number": "1.2.2",
+  "version_number": "1.2.3",
   "website_url": "",
   "description": "Browse learned recipes by station. Pin recipes from the book or crafting menu to track ingredients and inventory counts in a translucent HUD list.",
   "dependencies": ["denikson-BepInExPack_Valheim-5.4.2360"]

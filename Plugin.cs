@@ -11,7 +11,7 @@ namespace CraftingBook
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "fr.romaindurand.craftingbook";
-        private const string Version = "1.2.2";
+        private const string Version = "1.2.3";
 
         private static readonly FieldInfo SelectedRecipeField = AccessTools.Field(typeof(InventoryGui), "m_selectedRecipe");
         private static readonly PropertyInfo SelectedRecipeProperty = SelectedRecipeField == null
@@ -51,20 +51,21 @@ namespace CraftingBook
         {
             var gui = InventoryGui.instance;
             var currentPlayer = Player.m_localPlayer;
+            if (!ReferenceEquals(inventoryGui, gui) || (view != null && !view.IsAlive))
+            {
+                var previousView = view;
+                view = null;
+                inventoryGui = gui;
+                triedAttach = false;
+                previousView?.Dispose();
+            }
+
             if (database != ObjectDB.instance)
             {
                 database = ObjectDB.instance;
                 pinned.Clear();
                 view?.Close();
                 view?.SetPins(pinned);
-            }
-
-            if (inventoryGui != gui || (!gui && view != null))
-            {
-                view?.Dispose();
-                view = null;
-                inventoryGui = gui;
-                triedAttach = false;
             }
 
             if (currentPlayer != player || (!currentPlayer && view?.IsOpen == true))

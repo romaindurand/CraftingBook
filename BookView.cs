@@ -67,7 +67,8 @@ namespace CraftingBook
         private (Button Button, RectTransform Border, TMP_Text Label) compendiumTab;
         private bool compendiumSelected;
 
-        public bool IsOpen => modal.gameObject.activeSelf;
+        public bool IsAlive => modal && bookButton && craftingPinButton;
+        public bool IsOpen => modal && modal.gameObject.activeSelf;
         public bool IsCraftingPageOpen => IsOpen && !compendiumSelected;
 
         public static BookView Create(InventoryGui gui, Action toggleBook, Action<BookRecipe> togglePin)

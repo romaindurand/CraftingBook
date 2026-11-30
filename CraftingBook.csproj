@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <Version>1.2.2</Version>
+    <Version>1.2.3</Version>
     <ValheimManagedDir>$(VALHEIM_DIR)/valheim_Data/Managed</ValheimManagedDir>
   </PropertyGroup>
 
