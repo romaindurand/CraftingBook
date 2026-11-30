@@ -11,7 +11,7 @@ namespace CraftingBook
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "fr.romaindurand.craftingbook";
-        private const string Version = "1.2.1";
+        private const string Version = "1.2.2";
 
         private static readonly FieldInfo SelectedRecipeField = AccessTools.Field(typeof(InventoryGui), "m_selectedRecipe");
         private static readonly PropertyInfo SelectedRecipeProperty = SelectedRecipeField == null

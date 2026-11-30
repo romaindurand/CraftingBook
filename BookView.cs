@@ -63,8 +63,8 @@ namespace CraftingBook
         private Image selectedRecipeRow;
         private float nextCountUpdate;
         private (Action<bool> SetVisible, Func<bool> HandleBack, Action Dispose) compendium;
-        private (Button Button, Graphic Outline, TMP_Text Label) craftingTab;
-        private (Button Button, Graphic Outline, TMP_Text Label) compendiumTab;
+        private (Button Button, RectTransform Border, TMP_Text Label) craftingTab;
+        private (Button Button, RectTransform Border, TMP_Text Label) compendiumTab;
         private bool compendiumSelected;
 
         public bool IsOpen => modal.gameObject.activeSelf;
@@ -240,13 +240,15 @@ namespace CraftingBook
 
             UseCraftingFrame(gui);
             var template = gui.m_tabCraft;
-            craftingTab = AddTab(template, Text.Label("Crafting Book", "Livre de recettes"), 28, 177,
-                () => SelectTab(false));
-            compendiumTab = AddTab(template, Text.Label("Monster Compendium", "Bestiaire"), 213, 222,
-                () => SelectTab(true));
-
             var rule = template ? template.transform.parent.Find("TabBorder")?.GetComponent<Image>() : null;
             BookUi.Image(BookUi.Place("Tab border", panel, 22, 56, 1076, 2), rule ? rule.color : Gold, rule);
+
+            const float tabsLeft = 28f;
+            const float craftingWidth = 272f;
+            craftingTab = AddTab(template, Text.Label("Crafting Book", "Livre de recettes"), tabsLeft, craftingWidth,
+                () => SelectTab(false));
+            compendiumTab = AddTab(template, Text.Label("Monster Compendium", "Bestiaire"),
+                tabsLeft + craftingWidth + 8f, 320f, () => SelectTab(true));
             closeButton.SetAsLastSibling();
             StyleTab(craftingTab, true);
             StyleTab(compendiumTab, false);
@@ -264,35 +266,46 @@ namespace CraftingBook
             panelBackground.color = source.color;
         }
 
-        private (Button Button, Graphic Outline, TMP_Text Label) AddTab(Button template, string name, float x,
-            float width, Action select)
+        private (Button Button, RectTransform Border, TMP_Text Label) AddTab(
+            Button template, string name, float x, float width, Action select)
         {
-            var rect = BookUi.Place(name, panel, x, 25, width, 32);
+            const float height = 32f;
+            const float edge = 2f;
+            var rect = BookUi.Place(name, panel, x, 25, width, height);
             var source = template ? template.image : null;
             var background = BookUi.Image(rect, source ? source.color : buttonStyle.color, source ? source : buttonStyle);
             var button = BookUi.Button(rect, background, select);
             if (source)
             {
                 button.transition = template.transition;
-                button.spriteState = template.spriteState;
+                var sprites = template.spriteState;
+                sprites.disabledSprite = null;
+                button.spriteState = sprites;
                 button.colors = template.colors;
             }
 
+            var colors = button.colors;
+            colors.disabledColor = colors.normalColor;
+            button.colors = colors;
+
+            var border = BookUi.Rect("Active tab border", rect);
+            BookUi.Fill(border);
+            BookUi.Image(BookUi.Place("Top edge", border, 0, 0, width, edge), Gold);
+            BookUi.Image(BookUi.Place("Bottom edge", border, 0, height - edge, width, edge), Gold);
+            BookUi.Image(BookUi.Place("Left edge", border, 0, edge, edge, height - 2 * edge), Gold);
+            BookUi.Image(BookUi.Place("Right edge", border, width - edge, edge, edge, height - 2 * edge), Gold);
+
             var textStyle = template ? template.transform.Find("Text")?.GetComponent<TMP_Text>() : null;
-            var label = BookUi.Label(ChildLabel(rect, "Label"), textStyle ? textStyle : bodyStyle,
+            var label = BookUi.Label(ChildLabel(rect, "Label", 12), textStyle ? textStyle : bodyStyle,
                 name.ToUpperInvariant(), 19, TextAlignmentOptions.Center);
-            var outlineSource = template ? template.transform.Find("Selected")?.GetComponent<Image>() : null;
-            var outline = ChildLabel(rect, "Selected");
-            Graphic indicator = outlineSource
-                ? BookUi.Image(outline, outlineSource.color, outlineSource)
-                : BookUi.Image(BookUi.Place("Selected underline", outline, 0, 30, width, 2), Gold);
-            return (button, indicator, label);
+            label.overflowMode = TextOverflowModes.Overflow;
+            return (button, border, label);
         }
 
-        private void StyleTab((Button Button, Graphic Outline, TMP_Text Label) tab, bool active)
+        private void StyleTab((Button Button, RectTransform Border, TMP_Text Label) tab, bool active)
         {
             tab.Button.interactable = !active;
-            tab.Outline.enabled = active;
+            tab.Border.gameObject.SetActive(active);
             tab.Label.color = active ? Gold : bodyStyle.color;
         }
 
@@ -566,10 +579,10 @@ namespace CraftingBook
             row.color = SelectedColor;
         }
 
-        private static RectTransform ChildLabel(RectTransform parent, string name)
+        private static RectTransform ChildLabel(RectTransform parent, string name, float inset = 7f)
         {
             var label = BookUi.Rect(name, parent);
-            BookUi.Fill(label, 7, 0, 7, 0);
+            BookUi.Fill(label, inset, 0, inset, 0);
             return label;
         }
 
